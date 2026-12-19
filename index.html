@@ -34,6 +34,7 @@
   .tbtn:active{transform:translateY(1px)}
   kbd{font:600 10.5px var(--mono);border:1px solid var(--ink);border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:var(--paper)}
 
+  .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:46px;padding-top:14px;border-top:1.5px solid var(--ink);font:700 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase}
   .board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px 22px}
   .cell{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
   .cell .cap{font:700 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;text-align:center}
@@ -275,6 +276,7 @@
     </div>
   </div>
   <div class="board" id="board"></div>
+  <div class="foot"><span>Akasha X3 · 16 screens</span><span>Tanay's X3 · Allen, TX · Dec 2026</span></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -353,12 +355,25 @@ const LAUNCH_ROWS = [
   {go:'settings', icon:'settings', name:'Settings'},
 ];
 const BOOKS = [
-  {t:'Dune', a:'Frank Herbert', prog:72, cover:'dark', pages:['A beginning is a very delicate time. Knowledge is a dangerous thing. A man\'s reach should exceed his grasp, or what\'s a heaven for?|The sky above Arrakis was the color of a television tuned to a dead channel. The air was dry, with a heat that pressed down like a hand.|Fear is the mind-killer. Fear is the little-death that brings total obliteration. I will face my fear. I will permit it to pass over me and through me.','Paul looked out across the desert and felt the weight of the prophecy settle on him like a second skin. The Fremen watched from the rocks, patient as the sand itself.|The spice must flow. That single sentence had shaped empires, ended dynasties, and turned a barren world into the most valuable place in the universe.','Deep in the sietch, the old woman spoke of the Lisan al-Gaib, and the words fell like water on dry ground.','What do you see? - I see a world where every choice narrows the future. - Then choose well, for the narrowing never stops.','Night came to the desert, and with it the cold that seemed to come from another planet entirely. The stars were too bright, too close.']},
-  {t:'1984', a:'George Orwell', prog:34, cover:'dark', pages:['It was a bright cold day in April, and the clocks were striking thirteen. Winston Smith, his chin nuzzled into his breast in an effort to escape the vile wind, slipped quickly through the glass doors.','Behind Winston\'s back the voice from the telescreen was still babbling away about pig-iron and the overfulfilment of the Ninth Three-Year Plan.','War is peace. Freedom is slavery. Ignorance is strength. The three slogans of the Party were carved into the white façade of the Ministry of Truth.','Thoughtcrime does not entail death: thoughtcrime IS death. He wrote the words on the page, and then he wrote them again.']},
-  {t:'Sapiens', a:'Yuval Noah Harari', prog:18, cover:'light', pages:['About 13.5 billion years ago, matter, energy, time and space came into being in what is known as the Big Bang. The story of these fundamental features of our universe is called physics.','Biological theories maintain that every organism is a tool for the reproduction of its genes. But what about the unique human capacity for fiction?','The Cognitive Revolution was the point when history declared its independence from biology.','Money is the most universal and most efficient system of mutual trust ever devised by humans.']},
-  {t:'The Silmarillion', a:'J. R. R. Tolkien', prog:65, cover:'dark', pages:['There was Eru, the One, who in Arda is called Ilúvatar; and he made first the Ainur, the Holy Ones, that were the offspring of his thought.','Then the voices of the Ainur went out into the uttermost deeps, and the Music of the Ainur sounded through the Void.','Melkor had a part in everything, and he turned the Music into a storm of sound, yet the Music itself had a deep theme that he could not master.','In the beginning the world was shaped, and the Children of Ilúvatar awoke to the light of the lamps.']},
-  {t:'The Hobbit', a:'J. R. R. Tolkien', prog:57, cover:'light', pages:['In a hole in the ground there lived a hobbit. Not a nasty, dirty, wet hole, filled with the ends of worms and an oozy smell.','It was a hobbit-hole, and that means comfort. And it was to this comfortable home that Gandalf the wizard came one morning.','The road goes ever on and on, down from the door where it began. Now far ahead the road has gone, and I must follow if I can.','There were mountains, and there were trolls, and there was a cave under the mountain where something cold and dark was waiting.']},
-  {t:'Atomic Habits', a:'James Clear', prog:22, cover:'light', pages:['Success is the product of daily habits, not once-in-a-lifetime transformations. You do not rise to the level of your goals; you fall to the level of your systems.','Small habits compound. A one percent improvement every day leaves you thirty-seven times better over a year.','The four laws of behavior change: make it obvious, make it attractive, make it easy, make it satisfying.','Environment is the invisible hand that shapes human behavior. Design the environment so the good habit is the path of least resistance.']},
+  {t:'Piranesi', a:'Susanna Clarke', prog:72, cover:'dark', pages:[
+    "When the Moon rose in the Third Northern Hall I went to the Ninth Vestibule and counted the statues.|The Beauty of the House is immeasurable; its Kindness infinite. I have written this down many times in my journals, and each time it is true.",
+    "I am the Beloved Child of the House. That is what the Other calls me, and it costs me nothing to believe it.|There are 7,678 statues in the House, or there were when I began counting. The tides are more patient than I am.",
+    "Today I found a new corridor behind the Hall of the Fourteenth Statue: a door I had not seen in ten years of walking.|I drew it in my notebook with a careful hand. A map is a form of hope."]},
+  {t:'The Brothers Karamazov', a:'Fyodor Dostoevsky', prog:34, cover:'dark', pages:[
+    "Alexei Fyodorovich Karamazov was the third son of Fyodor Pavlovich Karamazov, a landowner of our district.|He was twenty when our story begins, and the monastery at the edge of town had become his refuge.",
+    "The mystery of human existence lies not in just staying alive, but in finding something to live for.|Dmitri says it across the table, and for once nobody argues with him."]},
+  {t:"A Room of One's Own", a:'Virginia Woolf', prog:58, cover:'light', pages:[
+    "A woman must have money and a room of her own if she is to write fiction.|That, as you will see, leaves the great problem of the true nature of woman and the true nature of fiction unsolved.",
+    "Lock up your libraries if you like; but there is no gate, no lock, no bolt that you can set upon the freedom of my mind.|I wrote this in the margin of the manuscript and underlined it twice."]},
+  {t:'The Left Hand of Darkness', a:'Ursula K. Le Guin', prog:21, cover:'dark', pages:[
+    "I arrived in Erhenrang on the Day of the Forty-Seventh Rain.|The King was pregnant. He received me in the Hall of the Great Hearth and did not smile once.",
+    "It is good to have an end to journey toward; but it is the journey that matters, in the end.|The ice fields of Gobrin were a test of that. We failed the test, and we went on anyway."]},
+  {t:'A Tale of Two Cities', a:'Charles Dickens', prog:65, cover:'light', pages:[
+    "It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness.|It was the spring of hope, it was the winter of despair. We had everything before us, we had nothing before us.",
+    "It is a far, far better thing that I do, than I have ever done; it is a far, far better rest that I go to than I have ever known.|The last line of the book, and the one I keep rereading."]},
+  {t:'Ramayana', a:'Valmiki', prog:41, cover:'dark', pages:[
+    "In the city of Ayodhya, on the banks of the Sarayu, there ruled a king named Dasharatha.|He had no son, and so he prayed, and the gods answered with a bowl of kheer split among his three queens.",
+    "Rama, Lakshmana, Bharata and Shatrughna grew like the four fires at a sacrifice.|Their story is older than any of us, and it still walks with us."]},
 ];
 const COLLECTIONS = {'Favorites':[0,1,4], 'To Read':[2,5], 'Sci-Fi':[0,1,3]};
 const RECENT_ORDER = [0,3,1,5,2,4];
@@ -367,11 +382,11 @@ const SIEVE_ITEMS = [
   {src:'arXiv', ttl:'Sparse Attention for Long-Context Reasoning', gist:'A routing method that keeps quadratic cost off the critical path', body:'Long-context models treat every token pair as equally worth attending to, which is where the quadratic cost comes from. This paper proposes a lightweight router that scores token blocks before attention and drops those below a learned threshold. On 128K-token tasks the method matches dense attention within 0.4 points while cutting FLOPs by 62%.\n\nThe practical result: long documents become affordable on hardware that could not touch them before. The limitation is the router\'s own training cost, which the authors report as roughly 8% of the base run.'},
   {src:'Hacker News', ttl:'Show HN: I rebuilt the e-reader OS I always wanted', gist:'A pocket-size device that only reads, notes and thinks', body:'The author describes a minimalist operating system for a 3.7-inch e-ink reader: no browser, no notifications, no infinite scroll. The core claim is that a device for intentional computing should refuse to do most things. Discussion in the comments splits between those who want a companion app and those who like that there is none.'},
   {src:'YouTube', ttl:'3Blue1Brown - Why attention works the way it does', gist:'A visual walkthrough of queries, keys and values', body:'A 22-minute visual explanation of the attention mechanism starting from the problem of matching words across a sentence. It builds the query-key-value intuition from dot products and ends with why scaling by the square root of d_k keeps the softmax stable.'},
-  {src:'BBC News', ttl:'Chipmakers push toward on-device AI inference', gist:'Low-power transformers running locally on microcontrollers', body:'Several vendors announced microcontroller-class parts with dedicated matrix instructions aimed at running small language models locally. The pitch is privacy and latency: no round trip to a server, no data leaving the device. The catch is that models must be tiny and quantized aggressively.'},
+  {src:'CTFtime', ttl:'PicoCTF 2026 practice set is live', gist:'Warmups are open; web and pwn tracks added tonight', body:'PicoCTF published a fresh practice set ahead of the spring season. The warmup track is short, the web track leans on cookies and JWTs, and the pwn track opens with a classic buffer overflow. The team leaderboard resets at midnight UTC.'},
   {src:'Podcast', ttl:'Lex Fridman - The geometry of thought', gist:'On representation, compression and what neural nets actually learn', body:'A long-form conversation about whether neural networks discover structure or merely compress their inputs. The strongest section is on the difference between memorization and a model that can explain its reasoning back in a new format.'},
   {src:'arXiv', ttl:'Formal Verification of Firmware Bootloaders at Scale', gist:'Model-checking the first 4 KB of boot code', body:'The authors apply bounded model checking to bootloader code and show that most memory-safety bugs sit in the first few hundred instructions after reset. They release a harness that compiles ordinary C boot code into a form the model checker can exhaust over the first 10,000 cycles.'},
   {src:'Hacker News', ttl:'E-ink displays are quietly getting faster', gist:'Partial refresh rates are now good enough for lists and menus', body:'A survey of current panels and controller waveforms. The headline number: partial refresh in the 150-250 ms range, which is slow by LCD standards but fast enough that navigation stops feeling laggy.'},
-  {src:'Ars Technica', ttl:'The case for devices that cannot do everything', gist:'Single-purpose hardware is having a quiet revival', body:'Reviews of several recent single-purpose gadgets: a writing tablet, a music player without a screen, and a pocket reader. The common thread is that constraints are the product. Whether buyers agree remains the open question.'},
+  {src:'Allen CS Forum', ttl:'Hackathon venue is locked, 42 signups', gist:'Saturday build day, judging at 4, pizza is confirmed', body:'The CS Forum hackathon has a room, a schedule and 42 signups. The build window opens at 9, judging is at 4, and the rubric weights working demos over slide decks. Bring extension cords.'},
 ];
 
 const WEATHER = {
@@ -386,30 +401,30 @@ const WEATHER = {
 };
 
 const TODO_SEED = [
-  {id:1, t:'Review Akasha Phase 1 design', done:true,  g:'today'},
-  {id:2, t:'Implement storage layout',      done:false, g:'today'},
-  {id:3, t:'Write unit tests',              done:false, g:'today'},
-  {id:4, t:'Update documentation',          done:false, g:'today'},
-  {id:5, t:'Plan Phase 2',                  done:false, g:'today'},
-  {id:6, t:'Order pogo charging cable',     done:false, g:'upcoming'},
-  {id:7, t:'Back up SD card before flashing', done:false, g:'upcoming'},
-  {id:8, t:'Compare UC8279 panel notes',    done:true,  g:'upcoming'},
+  {id:1, t:'Back up SD card before flashing', done:true,  g:'today'},
+  {id:2, t:'Flash Phase 2 to the X3',        done:false, g:'today'},
+  {id:3, t:'PicoCTF: pwn warmup 3',          done:false, g:'today'},
+  {id:4, t:'Gym: push day',                  done:false, g:'today'},
+  {id:5, t:'Woolf essay: second draft',      done:false, g:'today'},
+  {id:6, t:'Sicily: find boots for Etna',    done:false, g:'upcoming'},
+  {id:7, t:'Print boarding passes (DFW → CTA)', done:false, g:'upcoming'},
+  {id:8, t:'Order pogo charging cable',      done:true,  g:'upcoming'},
 ];
-
 const NOTES_SEED = [
   {title:'Phase 2 plan', body:'Local apps first, network later.\n\n1. Library wrapper + gap fixes\n2. To-Do (validates JSON store + outbox)\n3. Notes (keyboard, 8 KB cap)\n4. Flashcards (SM-2, host-tested)\n5. Calendar (RTC month view)\n6. Images, then Comics\n\nRule: nothing appears in the launcher until it works offline.'},
-  {title:'Flash note', body:'Dashboard: 2 columns portrait, 3 landscape.\nTile max height 168 px.\nSelected tile: black card, white glyph and label.\nStatus strip: time left, wordmark centre, wifi/battery/% right.'},
-  {title:'Books to read', body:'- Piranesi (again)\n- The Brothers Karamazov\n- A Room of One\'s Own\n- The Left Hand of Darkness'},
+  {title:'Essay: Woolf on solitude', body:'Draft notes for the Woolf essay.\n\nThesis: solitude in A Room of One\'s Own is not escape. It is the precondition for work.\n\n- the room as a material condition\n- the lock on the door vs the lock on the mind\n- end on "freedom of my mind"\n\nNeed one paragraph on Dickens to hold the two novels together.'},
+  {title:'Sicily, Dec 2026', body:'DFW → Catania. Christmas in Sicily, NYE on Etna.\n\n- passport, chargers, adapter\n- boots and a warm jacket for Etna\n- Ramayana paperback for the flights\n- camera, no laptop\n- tell Tanishi the souvenir budget is real this time'},
+  {title:'Books to read', body:'- Piranesi (again)\n- The Brothers Karamazov\n- A Room of One\'s Own\n- The Left Hand of Darkness\n- Ramayana (second pass)'},
 ];
 
 const DECKS_SEED = [
   {name:'Kanji N5', cards:[{q:'水', a:'water  (mizu)'}, {q:'火', a:'fire  (hi)'}, {q:'山', a:'mountain  (yama)'}, {q:'川', a:'river  (kawa)'}], due:12},
-  {name:'CS 101', cards:[{q:'O(log n)', a:'binary search / balanced tree lookup'}, {q:'TCP vs UDP', a:'TCP is ordered and reliable; UDP is not'}, {q:'Cache miss', a:'a lookup that must go to slower memory'}], due:5},
+  {name:'PicoCTF Crypto', cards:[{q:'Caesar +3 of "cat"', a:'fdw'}, {q:'ROT13 of "cvp"', a:'pic'}, {q:'XOR 0x41 with 0x20', a:'0x61'}, {q:'Base64 of "CTF"', a:'Q1RG'}], due:5},
 ];
 
 const COMIC_PAGES = 4;
 const IMAGES_LIST = ['Summit ridge', 'Night grid', 'Old map', 'Schematic'];
-const SUGGESTIONS = ['Summarize my day', 'Explain this chapter', 'Draft a reply to Sam', 'What should I read next?'];
+const SUGGESTIONS = ['What should I read next?', 'Quiz me on Kanji N5', 'Draft a reply for the CS Forum', 'Summarize my day'];
 
 /* ============================ app state ============================ */
 const ST = {
@@ -418,12 +433,12 @@ const ST = {
   launcher:{sel:0},
   library:{tab:0, zone:'grid', view:'grid', sel:0, query:'', sort:'recent', overlay:null, menuSel:0},
   reader:{book:0, page:0, bookmark:false, menu:null, menuSel:0},
-  chat:{msgs:[{who:'user', text:'Summarize the key themes of Dune.'},
-              {who:'bot', text:'The key themes of <em>Dune</em> include power, ecology, religion, resource control, and the consequences of human ambition. It explores how environments shape societies and how charismatic leadership can both unite and endanger them.'}],
+  chat:{msgs:[{who:'user', text:'Summarize the key themes of Piranesi.'},
+              {who:'bot', text:'<em>Piranesi</em> is about a man who maps an infinite House and calls it the world. Its themes: the beauty of the House, kindness that survives captivity, memory as the only door out, and how gently a lie can be maintained for years.'}],
         sug:0, busy:false},
-  agent:{running:true, task:'Refactoring the notes sync module…', progress:68, runtime:42, tokens:128430, updated:0},
+  agent:{running:true, task:'Fixing calendar date math in Akasha…', progress:68, runtime:42, tokens:128430, updated:0},
   todo:{filter:0, sel:1, adding:false, addText:'', nextId:100},
-  cal:{year:2025, month:0, selDay:16, zone:'grid', evSel:0},
+  cal:{year:2026, month:11, selDay:24, zone:'grid', evSel:0},
   sieve:{sel:0, view:'list'},
   weather:{day:0},
   notes:{sel:0, view:'list', editing:false, draft:'', editIdx:-1},
@@ -473,7 +488,7 @@ DEFS.forEach(([id, cap]) => {
 function buildSplash(r){
   r.classList.add('splash');
   r.innerHTML = '<svg class="arc" viewBox="0 0 200 140"><path d="M18 120 A100 100 0 0 1 182 120" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/></svg>'+
-    '<h2>Akasha X3</h2><p>Personal E-Ink Computing</p>'+
+    '<h2>Akasha X3</h2><p>A device for intentional computing</p>'+
     '<svg class="peaks" viewBox="0 0 528 300" preserveAspectRatio="none">'+
     '<defs>'+
     '<pattern id="pk1" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#fff"/><circle cx="1" cy="1" r="1" fill="#000"/></pattern>'+
@@ -701,7 +716,7 @@ function renderAgent(){
       '<div class="card plain"><div class="taskhead">'+I.terminal+'Current Task</div>'+
       '<div class="tasktext">'+esc(a.task)+'</div>'+
       '<div class="prog"><span class="bar"><i style="width:'+Math.round(a.progress)+'%"></i></span><span>'+Math.round(a.progress)+'%</span></div></div>'+
-      '<div class="kv">'+I.layers+'<span class="k">Session</span><span class="v">akasha-notes</span></div>'+
+      '<div class="kv">'+I.layers+'<span class="k">Session</span><span class="v">akasha-x3</span></div>'+
       '<div class="kv">'+I.clock+'<span class="k">Runtime</span><span class="v">'+a.runtime+' min</span></div>'+
       '<div class="kv">'+I.layers+'<span class="k">Tokens</span><span class="v">'+a.tokens.toLocaleString('en-US')+'</span></div>'+
       '<div class="btn'+(a.running?'':' on')+'" data-act="agent-toggle"><span class="sq"></span>'+(a.running?'Stop Agent':'Start Agent')+'</div>'+
@@ -783,6 +798,12 @@ function calEvents(y,m,day){
   if(wd === 4) ev.push({t:'Dev sync', time:'14:00'});
   if(day % 7 === 0) ev.push({t:'Weekly review', time:'16:00'});
   if(day === 16) ev.push({t:'Read', time:'20:00'});
+  if(m === 11 && y === 2026){
+    if(day === 24) ev.push({t:'Fly DFW → Catania', time:'16:40'});
+    if(day === 25) ev.push({t:'Christmas in Sicily', time:'all day'});
+    if(day === 27) ev.push({t:'Mt Etna sunrise', time:'06:30'});
+    if(day === 31) ev.push({t:'NYE on the coast', time:'21:00'});
+  }
   return ev;
 }
 function renderCalendar(){
@@ -965,7 +986,7 @@ function renderSettings(){
     ['Storage layout', 'Ready'],
     ['Akasha backend', 'Not configured'],
     ['Dashboard tiles', s.tiles + ' visible'],
-    ['Firmware', '2.1.0-dev'],
+    ['Firmware', '2.1.0-dev-akasha-7d651d0'],
   ];
   $('#settings-list', r).innerHTML = rows.map((row,i)=>
     '<div class="row'+(i===s.sel?' sel':'')+'" data-act="settings-row" data-arg="'+i+'"><span class="name">'+row[0]+'</span><span style="font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.04em">'+row[1]+'</span></div>'
