@@ -260,6 +260,35 @@
   @media (max-width:880px){ .board{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:600px){ .board{grid-template-columns:1fr} .wrap{padding:22px 16px 60px} .topbar h1{font-size:30px} }
 
+
+  /* on-screen keyboard: 10-column grid driven by the six buttons */
+  .kb{position:absolute;inset:0;z-index:9;background:var(--paper);display:flex;flex-direction:column;padding:14px 14px 12px;gap:10px}
+  .kb-head{display:flex;justify-content:space-between;align-items:center;height:22px}
+  .kb-title{font:700 11px var(--mono);letter-spacing:.16em;text-transform:uppercase}
+  .kb-mode{font:700 10px var(--mono);letter-spacing:.16em;text-transform:uppercase;border:1.5px solid var(--ink);border-radius:999px;padding:3px 9px}
+  .kb-field{flex:1;min-height:64px;overflow:hidden;border:1.5px solid var(--ink);border-radius:12px;padding:10px 12px 12px;display:flex;align-items:flex-end;gap:2px;font-family:var(--serif);font-size:19px;line-height:1.34;white-space:pre-wrap;word-break:break-word;background:var(--paper)}
+  .kb-caret{display:inline-block;width:9px;height:19px;background:var(--ink);flex:none;animation:blinkCaret 1s steps(1,end) infinite}
+  @keyframes blinkCaret{0%,55%{background:var(--ink)} 56%,100%{background:var(--paper)}}
+  .kb-grid{flex:none;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding-bottom:4px}
+  .kb-ph{font-style:italic}
+  .kb-row{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+  .kb-key{height:56px;border:1.5px solid var(--ink);border-radius:9px;display:flex;align-items:center;justify-content:center;font:600 20px var(--sans);cursor:pointer;background:var(--paper);user-select:none;transition:transform .08s ease}
+  .kb-key:active{transform:scale(.94)}
+  .kb-key.sel{background:var(--ink);color:var(--paper)}
+  .kb-func{display:flex;gap:6px}
+  .kb-func .kb-key{flex:1;height:48px;font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+  .kb-func .kb-key.on{background:var(--ink);color:var(--paper)}
+  .kb-foot{display:flex;justify-content:center;gap:18px;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+  .kb-foot b{font-weight:700;background:var(--ink);color:var(--paper);border-radius:4px;padding:1px 5px}
+  .chip{display:inline-flex;align-items:center;height:34px;padding:0 14px;border:1.5px solid var(--ink);border-radius:999px;font:700 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+  .chip:hover{background:var(--ink);color:var(--paper)}
+  .compose-text{flex:1;min-width:0;font:15.5px var(--sans);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .compose-text.ph{font-style:italic}
+  .composer .field{cursor:pointer}
+  .composer .plus .icon{width:20px;height:20px}
+  html.nomotion .kb-caret{background:var(--ink)}
+  @media (prefers-reduced-motion:reduce){ .kb-caret{background:var(--ink)} }
+
   /* ---------- motion: e-ink flavoured, discrete steps and inverted flashes ---------- */
   @keyframes inkFlash{0%,16%{filter:invert(1)} 100%{filter:none}}
   @keyframes selPop{0%{background:var(--paper);color:var(--ink)} 100%{background:var(--ink);color:var(--paper)}}
@@ -492,7 +521,7 @@ const ST = {
   launcher:{sel:0},
   library:{tab:0, zone:'grid', view:'grid', sel:0, query:'', sort:'recent', overlay:null, menuSel:0},
   reader:{book:0, page:0, bookmark:false, menu:null, menuSel:0},
-  chat:{msgs:[{who:'user', text:'Summarize the key themes of Piranesi.'},
+  chat:{draft:'', msgs:[{who:'user', text:'Summarize the key themes of Piranesi.'},
               {who:'bot', text:'<em>Piranesi</em> is about a man who maps an infinite House and calls it the world. Its themes: the beauty of the House, kindness that survives captivity, memory as the only door out, and how gently a lie can be maintained for years.'}],
         sug:0, busy:false},
   agent:{running:true, task:'Fixing calendar date math in Akasha…', progress:68, runtime:42, tokens:128430, updated:0},
@@ -505,6 +534,7 @@ const ST = {
   comics:{page:0, loading:false},
   images:{view:'list', sel:0, idx:0, loading:false},
   settings:{sel:0, home:true, tiles:4},
+  kb:{open:false, ctx:null, screen:null, title:'', doneLabel:'Done', text:'', page:0, shift:false, r:0, c:0, multiline:false},
 };
 let focused = null;
 let notes = NOTES_SEED.map(n => ({title:n.title, body:n.body}));
@@ -587,14 +617,8 @@ function buildChat(r){
   r.innerHTML = statusHTML()+headerHTML('Akasha Chat',{back:'dashboard'})+
     '<div class="body"><div class="chat" id="chat-msgs"></div>'+
     '<div class="composer"><span class="plus" data-act="chat-plus" title="Quick prompt">+</span>'+
-    '<span class="field"><input id="chat-input" type="text" placeholder="Type a message…" autocomplete="off" spellcheck="false">'+
-    '<span data-act="chat-send" title="Send">'+I.send+'</span></span></div></div>';
-  const input = $('#chat-input', r);
-  input.addEventListener('keydown', e => {
-    if(e.key === 'Enter'){ e.preventDefault(); sendChat(); }
-    if(e.key === 'Escape'){ e.preventDefault(); go('dashboard'); }
-    e.stopPropagation();
-  });
+    '<span class="field" data-act="chat-open-kb" title="Type with the on-screen keyboard"><span class="compose-text ph" id="chat-draft">Type a message…</span></span>'+
+    '<span class="plus" data-act="chat-send" title="Send">'+I.send+'</span></div></div>';
 }
 function buildAgent(r){
   r.innerHTML = statusHTML()+headerHTML('Coding Agent Monitor',{back:'dashboard'})+'<div class="body" id="agent-body"></div>';
@@ -623,13 +647,6 @@ function buildNotes(r){
     '<div class="hdr"><span class="back" data-back="dashboard">‹</span><span class="title">Notes</span>'+
     '<span class="tools"><span data-act="notes-new" title="New note">'+I.plus+'</span></span></div>'+
     '<div class="body" id="notes-body"></div>';
-  const body = $('#notes-body', r);
-  body.addEventListener('keydown', e => {
-    if(e.target && e.target.tagName === 'TEXTAREA'){
-      if(e.key === 'Escape'){ e.preventDefault(); saveNote(); }
-      e.stopPropagation();
-    }
-  });
 }
 function buildComics(r){
   r.innerHTML = statusHTML()+headerHTML('Saga #1',{back:'dashboard'})+'<div class="body" id="comics-body"></div>'+
@@ -699,15 +716,7 @@ function renderLibrary(){
   $('#lib-vl', r).style.background = s.view==='list' ? 'var(--ink)' : '';
   $('#lib-vl', r).style.borderRadius = '6px';
   const ov = $('#lib-overlay', r);
-  if(s.overlay === 'search'){
-    ov.style.pointerEvents = 'auto';
-    ov.innerHTML = '<div class="overlay" style="inset:auto 0 0 0;top:96px;border-top:1.5px solid var(--ink);padding:14px">'+
-      '<h4>Search library</h4><div class="ov-item sel"><input id="lib-search-input" type="text" placeholder="Title or author…" value="'+esc(s.query)+'"></div>'+
-      '<div class="hint-line">Type to filter · Enter to confirm · Esc to clear</div></div>';
-    const inp = $('#lib-search-input', r);
-    inp.addEventListener('input', () => { s.query = inp.value; renderLibrary(); const again = $('#lib-search-input', r); if(again){ again.focus(); again.setSelectionRange(again.value.length, again.value.length); } });
-    inp.addEventListener('keydown', e => { e.stopPropagation(); if(e.key==='Enter'){ s.overlay=null; renderLibrary(); } if(e.key==='Escape'){ s.query=''; s.overlay=null; renderLibrary(); } });
-  } else if(s.overlay === 'menu'){
+  if(s.overlay === 'menu'){
     const opts = [['Sort: Recent','recent'],['Sort: Title','title'],['Sort: Author','author'],['View: Cover grid','viewgrid'],['View: List','viewlist']];
     ov.style.pointerEvents = 'auto';
     ov.innerHTML = '<div class="overlay" style="inset:auto 0 0 0;top:96px;border-top:1.5px solid var(--ink);padding:14px">'+
@@ -745,6 +754,8 @@ function renderChat(){
       : '<div class="msg bot"><span class="avatar">'+I.spark+'</span>'+m.text+'</div>'
   ).join('') + (ST.chat.busy ? '<div class="msg bot busy" aria-label="Thinking"><span class="avatar">'+I.spark+'</span><span class="throb"><i></i><i></i><i></i></span></div>' : '');
   box.scrollTop = box.scrollHeight;
+  const d = $('#chat-draft', r);
+  if(d){ d.textContent = ST.chat.draft || 'Type a message…'; d.classList.toggle('ph', !ST.chat.draft); }
 }
 const REPLIES = [
   'From the notes on your card: Phase 2 is local-first - notes, to-dos, flashcards and a local calendar - before any network feature. The rule is that nothing appears in the launcher until it works offline.',
@@ -752,12 +763,10 @@ const REPLIES = [
   'On the X3 the reply is written to SD and paged; there is no live typing and no streaming. Long answers become a scrollable text page.',
   'Suggestion noted. Tap + for another quick prompt, or type your own and press Enter.',
 ];
-function sendChat(){
-  const r = ROOTS.chat, input = $('#chat-input', r);
-  const text = (input.value || '').trim();
-  if(!text || ST.chat.busy) return;
-  ST.chat.msgs.push({who:'user', text});
-  input.value = '';
+function sendChatText(text){
+  const t = (text || '').trim();
+  if(!t || ST.chat.busy) return;
+  ST.chat.msgs.push({who:'user', text:t});
   ST.chat.busy = true; renderChat();
   clearTimeout(chatTimer);
   chatTimer = setTimeout(() => {
@@ -765,6 +774,12 @@ function sendChat(){
     ST.chat.msgs.push({who:'bot', text: REPLIES[ST.chat.msgs.length % REPLIES.length]});
     renderChat();
   }, 550);
+}
+function sendChat(){
+  const t = (ST.chat.draft || '').trim();
+  if(!t) return;
+  ST.chat.draft = '';
+  sendChatText(t);
 }
 
 function renderAgent(){
@@ -816,34 +831,11 @@ function renderTodo(){
   $('#todo-body', r).innerHTML =
     '<div class="tasks">'+ list.map((o,pos)=>{
       const x = o.x;
-      return '<div class="task'+(pos===t.sel&&!t.adding?' sel':'')+'" data-act="todo-row" data-arg="'+pos+'">'+
+      return '<div class="task'+(pos===t.sel?' sel':'')+'" data-act="todo-row" data-arg="'+pos+'">'+
         '<span class="box'+(x.done?' done':'')+'">'+(x.done?'✓':'')+'</span>'+
         '<span class="'+(x.done?'done-txt':'')+'">'+esc(x.t)+'</span></div>';
-    }).join('') + (list.length ? '' : '<div style="padding:18px 8px;color:var(--muted);font-size:14px">Nothing here yet.</div>') + '</div>'+
-    (t.adding ? '<div class="overlay" style="inset:auto 0 0 0;top:auto;height:220px;border-top:1.5px solid var(--ink);padding:14px">'+
-      '<h4>New task</h4><div class="ov-item sel"><input id="todo-add-input" type="text" placeholder="What needs doing?"></div>'+
-      '<div class="hint-line">Enter to add · Esc to cancel</div></div>' : '');
-  if(t.adding){
-    const inp = $('#todo-add-input', r);
-    if(inp){
-      if(document.activeElement !== inp) inp.focus();
-      inp.addEventListener('input', ()=>{ t.addText = inp.value; });
-      inp.addEventListener('keydown', e=>{
-        e.stopPropagation();
-        if(e.key === 'Enter'){ e.preventDefault(); addTask(); }
-        if(e.key === 'Escape'){ e.preventDefault(); t.adding=false; t.addText=''; renderTodo(); }
-      });
-    }
-  }
-}
-function addTask(){
-  const t = ST.todo;
-  const text = (t.addText || '').trim();
-  if(!text){ t.adding = false; renderTodo(); return; }
-  tasks.push({id:t.nextId++, t:text, done:false, g: t.filter===1 ? 'upcoming' : 'today'});
-  t.adding = false; t.addText = '';
-  const list = todoList(); t.sel = list.length - 1;
-  renderTodo(); toast('Task added');
+    }).join('') + (list.length ? '' : '<div style="padding:18px 8px;font-size:14px">Nothing here yet.</div>') +
+      '<div class="task" data-act="todo-add"><span class="box">+</span><span>Add task</span></div></div>';
 }
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -982,27 +974,10 @@ function renderNotes(){
     ).join('') + '</div>';
   } else {
     const x = notes[n.editIdx] || notes[0];
-    body.innerHTML = '<div style="padding:2px 20px 6px;font-size:12.5px;font-weight:700;color:var(--muted)">'+esc(x.title)+' · '+(n.editing?'editing':'read only')+'</div>'+
-      (n.editing
-        ? '<div class="note-body"><textarea id="note-edit">'+esc(n.draft)+'</textarea></div>'
-        : '<div class="note-body">'+esc(x.body)+'</div>')+
-      '<div class="hint-line" style="padding:8px 20px 14px">'+(n.editing?'Type to edit · Esc saves and returns':'Enter to edit · Back to list')+'</div>';
-    if(n.editing){
-      const ta = $('#note-edit', r);
-      if(ta){
-        ta.addEventListener('input', ()=>{ n.draft = ta.value; });
-        ta.addEventListener('keydown', e => { if(e.key === 'Escape'){ e.preventDefault(); saveNote(); } e.stopPropagation(); });
-        if(document.activeElement !== ta) ta.focus();
-      }
-    }
+    body.innerHTML = '<div style="padding:2px 22px 0;font:700 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase">'+esc(x.title)+'</div>'+
+      '<div class="note-body" style="padding-top:8px">'+esc(x.body)+'</div>'+
+      '<div style="padding:8px 22px 14px"><span class="chip" data-act="notes-edit">Edit with buttons</span></div>';
   }
-}
-function saveNote(){
-  const n = ST.notes;
-  if(!n.editing) return;
-  const x = notes[n.editIdx];
-  if(x){ x.body = n.draft; x.title = (n.draft.split('\n')[0] || 'Untitled').slice(0,28) || 'Untitled note'; }
-  n.editing = false; renderNotes(); toast('Saved');
 }
 
 let comicTimer = null;
@@ -1090,6 +1065,175 @@ const RENDERERS = {
 };
 function renderAll(){ Object.keys(RENDERERS).forEach(id => { try{ RENDERERS[id](); }catch(e){ console.error('render '+id, e); } }); updateHints(); }
 
+
+/* ============================ on-screen keyboard ============================ */
+// No touchscreen, so text is typed with the six buttons on a 10-column grid:
+// arrows move the selection, OK presses the selected key, Back closes.
+const KB_LETTERS = [
+  ['a','b','c','d','e','f','g','h','i','j'],
+  ['k','l','m','n','o','p','q','r','s','t'],
+  ['u','v','w','x','y','z',"'",',','.','?'],
+];
+const KB_SYMBOLS = [
+  ['1','2','3','4','5','6','7','8','9','0'],
+  ['-','_','/',':',';','(',')','#','@','&'],
+  ['!','?','"','*','+','=','%','$','<','>'],
+];
+function kbRows(){ return ST.kb.page === 0 ? KB_LETTERS : KB_SYMBOLS; }
+function kbFuncKeys(){
+  const kb = ST.kb;
+  const keys = ['shift','space'];
+  if(kb.multiline) keys.push('enter');
+  keys.push('back');
+  keys.push(kb.page === 0 ? 'sym' : 'abc');
+  keys.push('done');
+  return keys;
+}
+function kbRowLen(r){ return r < 3 ? 10 : kbFuncKeys().length; }
+function kbShowText(){
+  const t = ST.kb.text;
+  return t.length > 160 ? '…' + t.slice(-159) : t;
+}
+function kbFuncLabel(f){
+  const kb = ST.kb;
+  switch(f){
+    case 'shift': return 'shift';
+    case 'space': return 'space';
+    case 'enter': return 'new line';
+    case 'back': return 'del';
+    case 'sym': return '123';
+    case 'abc': return 'abc';
+    case 'done': return kb.doneLabel;
+  }
+  return f;
+}
+function kbOverlayHTML(){
+  const kb = ST.kb; const rows = kbRows(); const fkeys = kbFuncKeys();
+  let html = '<div class="kb-head"><span class="kb-title">'+esc(kb.title)+'</span><span class="kb-mode">'+(kb.page===0?(kb.shift?'SHIFT':'abc'):'123')+'</span></div>';
+  html += '<div class="kb-field">'+(kb.text ? '<span class="kb-text">'+esc(kbShowText())+'</span>' : '<span class="kb-text kb-ph">Type with the buttons</span>')+'<span class="kb-caret"></span></div>';
+  html += '<div class="kb-grid">';
+  rows.forEach((row, ri) => {
+    html += '<div class="kb-row">' + row.map((ch, ci) => {
+      const sel = kb.r === ri && kb.c === ci;
+      const label = (kb.page === 0 && kb.shift && ch >= 'a' && ch <= 'z') ? ch.toUpperCase() : ch;
+      return '<span class="kb-key'+(sel?' sel':'')+'" data-kb="key" data-r="'+ri+'" data-c="'+ci+'" data-ch="'+esc(ch)+'">'+esc(label)+'</span>';
+    }).join('') + '</div>';
+  });
+  html += '<div class="kb-row kb-func">' + fkeys.map((f, ci) => {
+    const sel = kb.r === 3 && kb.c === ci;
+    const on = (f === 'shift' && kb.shift);
+    return '<span class="kb-key kb-fk'+(sel?' sel':'')+(on?' on':'')+'" data-kb="key" data-r="3" data-c="'+ci+'" data-fk="'+f+'">'+kbFuncLabel(f)+'</span>';
+  }).join('') + '</div>';
+  html += '</div>';
+  html += '<div class="kb-foot"><span><b>←↑↓→</b> move</span><span><b>OK</b> type</span><span><b>Back</b> cancel</span></div>';
+  return html;
+}
+function kbMount(){
+  const scr = ROOTS[ST.kb.screen]; if(!scr) return null;
+  let ov = $('#kb-overlay', scr);
+  if(!ov){ ov = document.createElement('div'); ov.id = 'kb-overlay'; ov.className = 'kb'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','On-screen keyboard'); scr.appendChild(ov); }
+  return ov;
+}
+function kbRender(){ const ov = kbMount(); if(ov) ov.innerHTML = kbOverlayHTML(); updateHints(); }
+function kbClose(){
+  const scr = ROOTS[ST.kb.screen];
+  if(scr){ const ov = $('#kb-overlay', scr); if(ov) ov.remove(); }
+  ST.kb.open = false; ST.kb.screen = null; ST.kb.ctx = null;
+  updateHints();
+}
+function kbRenderScreen(id){
+  const f = { chat: renderChat, todo: renderTodo, notes: renderNotes, library: renderLibrary }[id];
+  if(f) f();
+}
+function openKb(ctx, o){
+  o = o || {};
+  const kb = ST.kb;
+  kb.open = true; kb.ctx = ctx; kb.screen = o.screen || focused; kb.title = o.title || '';
+  kb.doneLabel = o.doneLabel || 'Done'; kb.multiline = !!o.multiline;
+  kb.text = o.text || ''; kb.page = 0; kb.shift = false; kb.r = 0; kb.c = 0;
+  kbRender();
+}
+function kbCommit(){
+  const kb = ST.kb; const text = kb.text; const ctx = kb.ctx; const screen = kb.screen || focused;
+  kbClose();
+  if(ctx === 'chat'){
+    const t = text.trim();
+    if(t && !ST.chat.busy){ ST.chat.draft = ''; sendChatText(t); }
+    renderChat();
+  } else if(ctx === 'todo'){
+    const t = text.trim();
+    if(t){
+      tasks.push({id:ST.todo.nextId++, t, done:false, g: ST.todo.filter === 1 ? 'upcoming' : 'today'});
+      ST.todo.sel = Math.max(0, todoList().length - 1);
+      toast('Task added');
+    }
+    renderTodo();
+  } else if(ctx === 'note-new'){
+    const t = text.replace(/\s+$/, '');
+    if(t){
+      const first = t.split('\n')[0].trim();
+      notes.unshift({title: (first || 'Untitled note').slice(0, 28), body: t});
+      ST.notes.view = 'note'; ST.notes.editIdx = 0; ST.notes.sel = 0;
+      toast('Note saved');
+    }
+    renderNotes();
+  } else if(ctx === 'note-edit'){
+    const x = notes[ST.notes.editIdx];
+    if(x){ x.body = text; const first = text.split('\n')[0].trim(); x.title = (first || 'Untitled note').slice(0, 28); toast('Saved'); }
+    renderNotes();
+  } else if(ctx === 'search'){
+    ST.library.query = text.trim(); ST.library.overlay = null; ST.library.sel = 0;
+    renderLibrary();
+  }
+  kbRenderScreen(screen);
+}
+function kbCancel(){
+  const screen = ST.kb.screen || focused;
+  kbClose();
+  kbRenderScreen(screen);
+}
+function kbMove(dr, dc){
+  const kb = ST.kb;
+  if(dr){ kb.r = (kb.r + dr + 4) % 4; kb.c = Math.min(kb.c, kbRowLen(kb.r) - 1); }
+  else { const len = kbRowLen(kb.r); kb.c = (kb.c + dc + len) % len; }
+  kbRender();
+}
+function kbPressCurrent(){
+  const kb = ST.kb;
+  if(kb.r < 3){
+    const rows = kbRows(); let ch = rows[kb.r][kb.c];
+    if(kb.page === 0 && kb.shift && ch >= 'a' && ch <= 'z'){ ch = ch.toUpperCase(); kb.shift = false; }
+    kb.text += ch;
+  } else {
+    const f = kbFuncKeys()[kb.c];
+    if(f === 'shift'){ kb.shift = !kb.shift; }
+    else if(f === 'space'){ kb.text += ' '; }
+    else if(f === 'enter'){ kb.text += '\n'; }
+    else if(f === 'back'){ kb.text = kb.text.slice(0, -1); }
+    else if(f === 'sym'){ kb.page = 1; }
+    else if(f === 'abc'){ kb.page = 0; }
+    else if(f === 'done'){ kbCommit(); return; }
+  }
+  kbRender();
+}
+function handleKbKey(e){
+  const kb = ST.kb; if(!kb.open) return false;
+  if(e.key === 'ArrowLeft'){ kbMove(0, -1); return true; }
+  if(e.key === 'ArrowRight'){ kbMove(0, 1); return true; }
+  if(e.key === 'ArrowUp'){ kbMove(-1, 0); return true; }
+  if(e.key === 'ArrowDown'){ kbMove(1, 0); return true; }
+  if(e.key === 'Enter'){ kbPressCurrent(); return true; }
+  if(e.key === ' '){ kb.text += ' '; kbRender(); return true; }
+  if(e.key === 'Escape' || e.key === 'Backspace'){ kbCancel(); return true; }
+  if(e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey){ kb.text += e.key; kbRender(); return true; }
+  return false;
+}
+function kbClick(el){
+  const kb = ST.kb; if(!kb.open) return;
+  kb.r = +el.dataset.r; kb.c = +el.dataset.c;
+  kbPressCurrent();
+}
+
 /* ============================ navigation ============================ */
 const HINTS = {
   splash: '<span><b>OK</b>Start</span><span><b>Esc</b>All screens</span>',
@@ -1097,7 +1241,7 @@ const HINTS = {
   launcher: '<span><b>↑↓</b>Move</span><span><b>OK</b>Open</span><span><b>Back</b>Dashboard</span>',
   library: '<span><b>←→</b>Tabs / covers</span><span><b>↑↓</b>Rows</span><span><b>OK</b>Open</span><span><b>s</b>Search</span><span><b>v</b>View</span><span><b>Back</b>Dashboard</span>',
   reader: '<span><b>◀▶</b>Page</span><span><b>OK</b>Menu</span><span><b>b</b>Bookmark</span><span><b>Back</b>Library</span>',
-  chat: '<span><b>OK</b>Focus input</span><span><b>+</b>Quick prompt</span><span><b>Back</b>Dashboard</span>',
+  chat: '<span><b>OK</b>Keyboard</span><span><b>+</b>Quick prompt</span><span><b>Back</b>Dashboard</span>',
   agent: '<span><b>OK</b>Stop / start</span><span><b>Back</b>Dashboard</span>',
   todo: '<span><b>↑↓</b>Move</span><span><b>◀▶</b>Filter</span><span><b>OK</b>Toggle</span><span><b>+</b>Add</span><span><b>Back</b>Dashboard</span>',
   calendar: '<span><b>←↑↓→</b>Days</span><span><b>OK</b>Select / events</span><span><b>Back</b>Dashboard</span>',
@@ -1109,10 +1253,11 @@ const HINTS = {
   images: '<span><b>↑↓</b>Pick</span><span><b>OK</b>Open</span><span><b>◀▶</b>Prev / next image</span><span><b>Back</b>List</span>',
   settings: '<span><b>↑↓</b>Move</span><span><b>OK</b>Toggle / check</span><span><b>Back</b>Dashboard</span>',
 };
+const KB_HINTS = '<span><b>←↑↓→</b>Move</span><span><b>OK</b>Type</span><span><b>Back</b>Cancel</span>';
 function updateHints(){
   Object.keys(HINTS).forEach(id => {
     const el = $('[data-hints="'+id+'"]');
-    if(el) el.innerHTML = HINTS[id];
+    if(el) el.innerHTML = (ST.kb.open && ST.kb.screen === id) ? KB_HINTS : HINTS[id];
   });
 }
 function layout(){
@@ -1127,6 +1272,7 @@ function layout(){
 }
 function focusScreen(id){
   if(!ROOTS[id]) return;
+  if(ST.kb.open && ST.kb.screen !== id) kbClose();
   focused = id; ST.screen = id;
   BOARD.classList.add('focused'); document.body.classList.add('fm');
   $$('.cell').forEach(c => c.classList.toggle('f', c.dataset.id === id));
@@ -1141,6 +1287,7 @@ function focusScreen(id){
 }
 function inkFlash(el){ if(!el) return; el.classList.remove('ink'); void el.offsetWidth; el.classList.add('ink'); }
 function unfocus(){
+  if(ST.kb.open) kbClose();
   focused = null; BOARD.classList.remove('focused'); document.body.classList.remove('fm');
   $$('.cell').forEach(c => c.classList.remove('f'));
   layout(); updateHints();
@@ -1180,10 +1327,9 @@ function libMenuPick(val){
   s.overlay = null; s.sel = 0; renderLibrary();
 }
 function chatPlus(){
-  const c = ST.chat; const inp = $('#chat-input', ROOTS.chat);
-  if(!inp) return;
-  inp.value = SUGGESTIONS[c.sug % SUGGESTIONS.length]; c.sug = (c.sug + 1) % SUGGESTIONS.length;
-  if(focused === 'chat') inp.focus();
+  const c = ST.chat;
+  c.draft = SUGGESTIONS[c.sug % SUGGESTIONS.length]; c.sug = (c.sug + 1) % SUGGESTIONS.length;
+  renderChat();
 }
 function readerMenuPick(i){
   const s = ST.reader;
@@ -1206,19 +1352,20 @@ function act(name, arg){
     case 'launch-open': ST.launcher.sel = +arg; renderLauncher(); go(LAUNCH_ROWS[+arg].go); break;
     case 'lib-tab': ST.library.tab = +arg; ST.library.sel = 0; ST.library.zone = 'grid'; renderLibrary(); break;
     case 'lib-open': ST.library.sel = +arg; renderLibrary(); openLibraryBook(+arg); break;
-    case 'lib-search': ST.library.overlay = 'search'; renderLibrary(); break;
+    case 'lib-search': openKb('search', {title:'Search library', doneLabel:'Search', screen:'library', text:ST.library.query}); break;
     case 'lib-menu': ST.library.overlay = 'menu'; ST.library.menuSel = 0; renderLibrary(); break;
     case 'lib-menu-pick': libMenuPick(arg); break;
     case 'lib-view': ST.library.view = arg; ST.library.sel = 0; renderLibrary(); break;
     case 'rd-bookmark': ST.reader.bookmark = !ST.reader.bookmark; renderReader(); toast(ST.reader.bookmark?'Page bookmarked':'Bookmark removed'); break;
     case 'rd-menu': ST.reader.menu = ST.reader.menu ? null : 'menu'; ST.reader.menuSel = 0; renderReader(); break;
     case 'rd-menu-pick': readerMenuPick(+arg); break;
+    case 'chat-open-kb': openKb('chat', {title:'Akasha Chat', doneLabel:'Send', screen:'chat', text:ST.chat.draft}); break;
     case 'chat-send': sendChat(); break;
     case 'chat-plus': chatPlus(); break;
     case 'agent-toggle': toggleAgent(); break;
     case 'todo-filter': ST.todo.filter = +arg; ST.todo.sel = 0; renderTodo(); break;
     case 'todo-row': toggleTodoAt(+arg); break;
-    case 'todo-add': ST.todo.adding = true; ST.todo.addText = ''; renderTodo(); break;
+    case 'todo-add': openKb('todo', {title:'New task', doneLabel:'Add', screen:'todo'}); break;
     case 'cal-prev': { const c=ST.cal; c.month--; if(c.month<0){c.month=11;c.year--;} if(c.selDay>daysInMonth(c.year,c.month)) c.selDay=daysInMonth(c.year,c.month); renderCalendar(); break; }
     case 'cal-next': { const c=ST.cal; c.month++; if(c.month>11){c.month=0;c.year++;} if(c.selDay>daysInMonth(c.year,c.month)) c.selDay=daysInMonth(c.year,c.month); renderCalendar(); break; }
     case 'cal-day': ST.cal.selDay = +arg; ST.cal.zone='grid'; ST.cal.evSel=0; renderCalendar(); break;
@@ -1229,8 +1376,9 @@ function act(name, arg){
     case 'flash-reveal': if(ST.flash.view==='study' && ST.flash.idx < decks[ST.flash.deck].cards.length){ ST.flash.revealed = !ST.flash.revealed; renderFlash(); } break;
     case 'flash-rate': rateCard(+arg); break;
     case 'flash-restart': ST.flash.idx = 0; ST.flash.revealed = false; renderFlash(); break;
-    case 'notes-open': ST.notes.sel = +arg; ST.notes.view = 'note'; ST.notes.editIdx = +arg; ST.notes.editing = false; renderNotes(); break;
-    case 'notes-new': notes.unshift({title:'Untitled note', body:''}); ST.notes.view='note'; ST.notes.editIdx = 0; ST.notes.editing = true; ST.notes.draft=''; renderNotes(); break;
+    case 'notes-open': ST.notes.sel = +arg; ST.notes.view = 'note'; ST.notes.editIdx = +arg; renderNotes(); break;
+    case 'notes-new': openKb('note-new', {title:'New note', doneLabel:'Create', multiline:true, screen:'notes'}); break;
+    case 'notes-edit': if(ST.notes.view === 'note' && notes[ST.notes.editIdx]) openKb('note-edit', {title:'Edit note', doneLabel:'Save', multiline:true, screen:'notes', text:notes[ST.notes.editIdx].body}); break;
     case 'images-open': imgShow(+arg); break;
     case 'settings-row': settingsActivate(+arg); break;
   }
@@ -1242,6 +1390,15 @@ document.addEventListener('click', (e) => {
   if(t.closest('#btn-demo')){ focusScreen('splash'); return; }
   if(t.closest('#btn-board')){ unfocus(); return; }
   if(t.closest('#btn-motion')){ const off = document.documentElement.classList.toggle('nomotion'); const b = $('#btn-motion'); b.textContent = off ? 'Motion off' : 'Motion on'; b.setAttribute('aria-pressed', String(!off)); return; }
+
+  const kbEl = t.closest('[data-kb]');
+  if(kbEl){
+    const kscr = kbEl.closest('.screen');
+    if(kscr && (!focused || focused !== kscr.dataset.screen)) focusScreen(kscr.dataset.screen);
+    e.stopPropagation();
+    kbClick(kbEl);
+    return;
+  }
 
   const back = t.closest('[data-back]');
   if(back){ e.stopPropagation(); go(back.dataset.back); return; }
@@ -1291,7 +1448,6 @@ const KEYMAP = {
       if(e.key==='Backspace'||e.key==='Escape'){ s.overlay = null; renderLibrary(); return true; }
       return true;
     }
-    if(s.overlay === 'search'){ if(e.key==='Escape'){ s.query=''; s.overlay=null; renderLibrary(); return true; } return true; }
     if(s.zone === 'tabs'){
       if(e.key==='ArrowLeft'){ libTabSwitch(-1); return true; }
       if(e.key==='ArrowRight'){ libTabSwitch(1); return true; }
@@ -1328,7 +1484,7 @@ const KEYMAP = {
   },
   chat(e){
     if(e.target && e.target.tagName === 'INPUT') return false;
-    if(e.key==='Enter'){ const inp = $('#chat-input'); if(inp) inp.focus(); return true; }
+    if(e.key==='Enter'){ act('chat-open-kb'); return true; }
     if(e.key==='+'){ chatPlus(); return true; }
     if(e.key==='Backspace'||e.key==='Escape'){ go('dashboard'); return true; }
     if(e.key==='ArrowUp'||e.key==='ArrowDown'){ const b = $('#chat-msgs'); if(b) b.scrollTop += e.key==='ArrowDown'?80:-80; return true; }
@@ -1341,13 +1497,12 @@ const KEYMAP = {
   },
   todo(e){
     const t = ST.todo; const list = todoList(); const n = Math.max(1, list.length);
-    if(t.adding){ if(e.key==='Escape'){ t.adding=false; renderTodo(); return true; } return true; }
     if(e.key==='ArrowUp'){ t.sel = (t.sel + n - 1) % n; renderTodo(); return true; }
     if(e.key==='ArrowDown'){ t.sel = (t.sel + 1) % n; renderTodo(); return true; }
     if(e.key==='ArrowLeft'){ t.filter = (t.filter + 2) % 3; t.sel = 0; renderTodo(); return true; }
     if(e.key==='ArrowRight'){ t.filter = (t.filter + 1) % 3; t.sel = 0; renderTodo(); return true; }
     if(e.key==='Enter'){ toggleTodoAt(t.sel); return true; }
-    if(e.key==='+' || e.key==='n'){ t.adding = true; t.addText=''; renderTodo(); return true; }
+    if(e.key==='+' || e.key==='n'){ act('todo-add'); return true; }
     if(e.key==='Backspace'||e.key==='Escape'){ go('dashboard'); return true; }
     return false;
   },
@@ -1416,20 +1571,15 @@ const KEYMAP = {
   },
   notes(e){
     const n = ST.notes;
-    if(e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return false;
     if(n.view === 'list'){
       if(e.key==='ArrowUp'){ n.sel = (n.sel + notes.length - 1) % notes.length; renderNotes(); return true; }
       if(e.key==='ArrowDown'){ n.sel = (n.sel + 1) % notes.length; renderNotes(); return true; }
-      if(e.key==='Enter'){ n.view='note'; n.editIdx=n.sel; n.editing=false; renderNotes(); return true; }
+      if(e.key==='Enter'){ n.view='note'; n.editIdx=n.sel; renderNotes(); return true; }
       if(e.key==='n'){ act('notes-new'); return true; }
       if(e.key==='Backspace'||e.key==='Escape'){ go('dashboard'); return true; }
       return false;
     }
-    if(n.editing){
-      if(e.key==='Escape'){ saveNote(); return true; }
-      return false;
-    }
-    if(e.key==='Enter'){ const x = notes[n.editIdx]; n.draft = x.body; n.editing = true; renderNotes(); return true; }
+    if(e.key==='Enter'){ act('notes-edit'); return true; }
     if(e.key==='Backspace'||e.key==='Escape'){ n.view='list'; renderNotes(); return true; }
     return false;
   },
@@ -1470,6 +1620,7 @@ document.addEventListener('keydown', (e) => {
     if(e.key === 'Escape'){ const scr = e.target.closest('.screen'); if(scr) focusScreen(scr.dataset.screen); e.target.blur(); }
     return;
   }
+  if(ST.kb.open){ if(handleKbKey(e)){ e.preventDefault(); return; } }
   if(!focused){ if(e.key === 'Escape'){ unfocus(); } return; }
   const h = KEYMAP[focused];
   if(h && h(e)){ e.preventDefault(); return; }
