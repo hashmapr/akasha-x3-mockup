@@ -292,8 +292,32 @@
   .month .nav:active,.composer .plus:active,.composer .send:active{transform:scale(.94)}
   .cell .screen{transition:box-shadow .15s ease}
   .board:not(.focused) .cell:hover .screen{box-shadow:4px 4px 0 var(--ink)}
+
+  /* ---------- loading states: 1-bit throbbers and stepped bars ---------- */
+  .throb{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
+  .throb i{display:block;width:8px;height:8px;border:1.5px solid var(--ink);background:transparent;animation:throb 1.05s steps(1,end) infinite}
+  .throb i:nth-child(2){animation-delay:.15s}
+  .throb i:nth-child(3){animation-delay:.3s}
+  @keyframes throb{0%,55%{background:var(--ink)} 56%,100%{background:transparent}}
+  .boot{display:flex;gap:4px;width:196px;margin-top:24px}
+  .boot i{display:block;height:7px;flex:1;border:1.5px solid var(--ink);background:transparent;animation:bootSeg 1.5s steps(1,end) infinite}
+  .boot i:nth-child(2){animation-delay:.15s}.boot i:nth-child(3){animation-delay:.3s}.boot i:nth-child(4){animation-delay:.45s}
+  .boot i:nth-child(5){animation-delay:.6s}.boot i:nth-child(6){animation-delay:.75s}.boot i:nth-child(7){animation-delay:.9s}
+  .boot i:nth-child(8){animation-delay:1.05s}.boot i:nth-child(9){animation-delay:1.2s}.boot i:nth-child(10){animation-delay:1.35s}
+  @keyframes bootSeg{0%{background:var(--ink)} 50%{background:transparent} 100%{background:transparent}}
+  .loading{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  .loading .throb i{width:12px;height:12px}
+  .load-label{font:700 10.5px var(--mono);letter-spacing:.16em;text-transform:uppercase}
+  .load-bar{display:flex;gap:3px;width:140px}
+  .load-bar i{display:block;height:6px;flex:1;border:1.5px solid var(--ink);background:transparent;animation:bootSeg 1.2s steps(1,end) infinite}
+  .load-bar i:nth-child(2){animation-delay:.12s}.load-bar i:nth-child(3){animation-delay:.24s}.load-bar i:nth-child(4){animation-delay:.36s}
+  .load-bar i:nth-child(5){animation-delay:.48s}.load-bar i:nth-child(6){animation-delay:.6s}.load-bar i:nth-child(7){animation-delay:.72s}
+  .load-bar i:nth-child(8){animation-delay:.84s}
+  .dot.live{animation:blinkDot 1.2s steps(1,end) infinite}
+  @keyframes blinkDot{0%,55%{background:var(--ink)} 56%,100%{background:var(--paper)}}
+  html.nomotion .throb i,html.nomotion .boot i,html.nomotion .load-bar i{background:var(--ink)}
   html.nomotion *,html.nomotion *::before,html.nomotion *::after{animation:none!important;transition:none!important}
-  @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} .throb i,.boot i,.load-bar i,.dot.live{background:var(--ink)} }
 </style>
 </head>
 <body>
@@ -475,11 +499,11 @@ const ST = {
   todo:{filter:0, sel:1, adding:false, addText:'', nextId:100},
   cal:{year:2026, month:11, selDay:24, zone:'grid', evSel:0},
   sieve:{sel:0, view:'list'},
-  weather:{day:0},
+  weather:{day:0, loading:false},
   notes:{sel:0, view:'list', editing:false, draft:'', editIdx:-1},
   flash:{view:'decks', deck:0, idx:0, revealed:false, sel:0},
-  comics:{page:0},
-  images:{view:'list', sel:0, idx:0},
+  comics:{page:0, loading:false},
+  images:{view:'list', sel:0, idx:0, loading:false},
   settings:{sel:0, home:true, tiles:4},
 };
 let focused = null;
@@ -524,6 +548,7 @@ function buildSplash(r){
   r.classList.add('splash');
   r.innerHTML = '<svg class="arc" viewBox="0 0 200 140"><path pathLength="1" d="M18 120 A100 100 0 0 1 182 120" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/></svg>'+
     '<h2>Akasha X3</h2><p>A device for intentional computing</p>'+
+    '<div class="boot" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>'+
     '<svg class="peaks" viewBox="0 0 528 300" preserveAspectRatio="none">'+
     '<defs>'+
     '<pattern id="pk1" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#fff"/><circle cx="1" cy="1" r="1" fill="#000"/></pattern>'+
@@ -718,7 +743,7 @@ function renderChat(){
     m.who === 'user'
       ? '<div class="msg user">'+esc(m.text)+'</div>'
       : '<div class="msg bot"><span class="avatar">'+I.spark+'</span>'+m.text+'</div>'
-  ).join('') + (ST.chat.busy ? '<div class="msg bot"><span class="avatar">'+I.spark+'</span>…</div>' : '');
+  ).join('') + (ST.chat.busy ? '<div class="msg bot busy" aria-label="Thinking"><span class="avatar">'+I.spark+'</span><span class="throb"><i></i><i></i><i></i></span></div>' : '');
   box.scrollTop = box.scrollHeight;
 }
 const REPLIES = [
@@ -746,7 +771,7 @@ function renderAgent(){
   const r = ROOTS.agent; const a = ST.agent;
   $('#agent-body', r).innerHTML =
     '<div class="pad">'+
-      '<div class="card"><div class="statusline"><span class="dot'+(a.running?'':' off')+'"></span>Agent: '+(a.running?'Running':'Stopped')+'</div>'+
+      '<div class="card"><div class="statusline"><span class="dot'+(a.running?' live':' off')+'"></span>Agent: '+(a.running?'Running':'Stopped')+'</div>'+
       '<div class="sub">Last update: '+(a.updated? a.updated+'s ago' : (a.running?'30s ago':'just now'))+'</div></div>'+
       '<div class="card plain"><div class="taskhead">'+I.terminal+'Current Task</div>'+
       '<div class="tasktext">'+esc(a.task)+'</div>'+
@@ -888,8 +913,13 @@ function renderSieve(){
   }
 }
 
+let weatherTimer = null;
 function renderWeather(){
   const r = ROOTS.weather; const w = WEATHER; const wd = WEATHER.days[ST.weather.day];
+  if(ST.weather.loading){
+    $('#weather-body', r).innerHTML = '<div class="loading"><span class="throb"><i></i><i></i><i></i></span><span class="load-label">Updating weather…</span><span class="load-bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>';
+    return;
+  }
   $('#weather-body', r).innerHTML =
     '<div class="pad" style="padding:2px 18px 0;gap:0">'+
       '<div class="wsub">'+esc(w.place)+'</div>'+
@@ -902,6 +932,13 @@ function renderWeather(){
     '<div class="hint-line" style="padding:10px 18px">Enter to refresh · Left/Right to pick a day · Cached 12 min ago</div>';
 }
 
+function weatherRefresh(){
+  const w = ST.weather;
+  if(w.loading) return;
+  w.loading = true; renderWeather();
+  clearTimeout(weatherTimer);
+  weatherTimer = setTimeout(() => { w.loading = false; renderWeather(); toast('Refreshed just now'); }, 950);
+}
 function renderFlash(){
   const r = ROOTS.flash; const f = ST.flash;
   const body = $('#flash-body', r);
@@ -968,9 +1005,17 @@ function saveNote(){
   n.editing = false; renderNotes(); toast('Saved');
 }
 
+let comicTimer = null;
+function comicGoto(p){
+  const c = ST.comics;
+  c.page = Math.max(0, Math.min(COMIC_PAGES - 1, p)); c.loading = true; renderComics();
+  clearTimeout(comicTimer);
+  comicTimer = setTimeout(() => { c.loading = false; renderComics(); }, 420);
+}
 function renderComics(){
   const r = ROOTS.comics; const c = ST.comics;
   const p = c.page;
+  if(c.loading){ $('#comics-body', r).innerHTML = '<div class="comic-page"><div class="loading"><span class="throb"><i></i><i></i><i></i></span><span class="load-label">Rendering page '+(p+1)+'</span></div></div>'; $('#cm-page', r).textContent = (p+1) + ' / ' + COMIC_PAGES; $('#cm-bar', r).style.width = ((p+1)/COMIC_PAGES*100) + '%'; return; }
   const art = '<svg viewBox="0 0 400 560" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">'+
     '<defs>'+
     '<pattern id="cm1" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#fff"/><circle cx="1" cy="1" r="1" fill="#000"/></pattern>'+
@@ -991,6 +1036,13 @@ function renderComics(){
   $('#cm-bar', r).style.width = ((p+1)/COMIC_PAGES*100) + '%';
 }
 
+let imgTimer = null;
+function imgShow(idx){
+  const im = ST.images;
+  im.idx = (idx + IMAGES_LIST.length) % IMAGES_LIST.length; im.sel = im.idx; im.view = 'view'; im.loading = true; renderImages();
+  clearTimeout(imgTimer);
+  imgTimer = setTimeout(() => { im.loading = false; if(im.view === 'view') renderImages(); }, 600);
+}
 function renderImages(){
   const r = ROOTS.images; const im = ST.images;
   const body = $('#images-body', r);
@@ -998,6 +1050,8 @@ function renderImages(){
     body.innerHTML = '<div class="list" style="overflow-y:auto">'+IMAGES_LIST.map((name,i)=>
       '<div class="row'+(i===im.sel?' sel':'')+'" data-act="images-open" data-arg="'+i+'">'+I.images+'<span class="name">'+esc(name)+'</span><span class="chev">›</span></div>'
     ).join('')+'</div>';
+  } else if(im.loading){
+    body.innerHTML = '<div class="img-view"><div class="loading"><span class="throb"><i></i><i></i><i></i></span><span class="load-label">Decoding '+esc(IMAGES_LIST[im.idx].toLowerCase())+'</span></div></div>';
   } else {
     const name = IMAGES_LIST[im.idx];
     body.innerHTML = '<div class="img-view"><svg viewBox="0 0 400 480" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">'+
@@ -1177,7 +1231,7 @@ function act(name, arg){
     case 'flash-restart': ST.flash.idx = 0; ST.flash.revealed = false; renderFlash(); break;
     case 'notes-open': ST.notes.sel = +arg; ST.notes.view = 'note'; ST.notes.editIdx = +arg; ST.notes.editing = false; renderNotes(); break;
     case 'notes-new': notes.unshift({title:'Untitled note', body:''}); ST.notes.view='note'; ST.notes.editIdx = 0; ST.notes.editing = true; ST.notes.draft=''; renderNotes(); break;
-    case 'images-open': ST.images.idx = +arg; ST.images.sel = +arg; ST.images.view = 'view'; renderImages(); break;
+    case 'images-open': imgShow(+arg); break;
     case 'settings-row': settingsActivate(+arg); break;
   }
 }
@@ -1332,7 +1386,7 @@ const KEYMAP = {
     const n = WEATHER.days.length;
     if(e.key==='ArrowLeft'){ ST.weather.day = (ST.weather.day + n - 1) % n; renderWeather(); return true; }
     if(e.key==='ArrowRight'){ ST.weather.day = (ST.weather.day + 1) % n; renderWeather(); return true; }
-    if(e.key==='Enter'){ toast('Refreshed just now'); renderWeather(); return true; }
+    if(e.key==='Enter'){ weatherRefresh(); return true; }
     if(e.key==='Backspace'||e.key==='Escape'){ go('dashboard'); return true; }
     return false;
   },
@@ -1380,9 +1434,9 @@ const KEYMAP = {
     return false;
   },
   comics(e){
-    if(e.key==='ArrowRight'||e.key==='ArrowDown'){ ST.comics.page = Math.min(COMIC_PAGES-1, ST.comics.page+1); renderComics(); return true; }
-    if(e.key==='ArrowLeft'||e.key==='ArrowUp'){ ST.comics.page = Math.max(0, ST.comics.page-1); renderComics(); return true; }
-    if(e.key==='Enter'){ ST.comics.page = (ST.comics.page+1) % COMIC_PAGES; renderComics(); return true; }
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'){ comicGoto(ST.comics.page+1); return true; }
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp'){ comicGoto(ST.comics.page-1); return true; }
+    if(e.key==='Enter'){ comicGoto((ST.comics.page+1) % COMIC_PAGES); return true; }
     if(e.key==='Backspace'||e.key==='Escape'){ go('dashboard'); return true; }
     return false;
   },
@@ -1391,12 +1445,12 @@ const KEYMAP = {
     if(im.view === 'list'){
       if(e.key==='ArrowUp'){ im.sel = (im.sel + IMAGES_LIST.length - 1) % IMAGES_LIST.length; renderImages(); return true; }
       if(e.key==='ArrowDown'){ im.sel = (im.sel + 1) % IMAGES_LIST.length; renderImages(); return true; }
-      if(e.key==='Enter'){ im.idx = im.sel; im.view = 'view'; renderImages(); return true; }
+      if(e.key==='Enter'){ imgShow(im.sel); return true; }
       if(e.key==='Backspace'||e.key==='Escape'){ go('dashboard'); return true; }
       return false;
     }
-    if(e.key==='ArrowRight'||e.key==='ArrowDown'){ im.idx = (im.idx+1) % IMAGES_LIST.length; renderImages(); return true; }
-    if(e.key==='ArrowLeft'||e.key==='ArrowUp'){ im.idx = (im.idx + IMAGES_LIST.length - 1) % IMAGES_LIST.length; renderImages(); return true; }
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'){ imgShow(im.idx + 1); return true; }
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp'){ imgShow(im.idx - 1); return true; }
     if(e.key==='Backspace'||e.key==='Escape'){ im.view = 'list'; im.sel = im.idx; renderImages(); return true; }
     return false;
   },
